@@ -1,0 +1,160 @@
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+import os
+import pathlib
+
+
+data_path = keras.utils.get_file(
+    "news20.tar.gz",
+    "http://www.cs.cmu.edu/afs/cs.cmu.edu/project/theo-20/www/data/news20.tar.gz",
+    untar=True,
+)
+print(data_path)
+#Estructura de directorios del dataset
+data_dir = pathlib.Path(data_path).parent / "news20_extracted" / "20_newsgroup"
+dirnames = os.listdir(data_dir)
+print("Number of directories:", len(dirnames))
+print("Directory names:", dirnames)
+print("data dir",data_dir)
+
+#Algunos archivos de la categoria "com.graphics"
+
+fnames = os.listdir(data_dir / "comp.graphics")
+print("Number of files in comp.graphics:", len(fnames))
+print("Some example filenames:", fnames[:5])
+
+#Ejemplo de un texto de la categoría "com.graphics"
+print(open(data_dir / "comp.graphics" / "37261").read())
+
+#Algunos archivos de la categoria "talk.politics.misc"
+fnames = os.listdir(data_dir / "talk.politics.misc")
+print("Number of files in talk.politics.misc:", len(fnames))
+print("Some example filenames:", fnames[:5])
+
+#Ejemplo de un texto de la categoría "talk.politics.misc"
+print(open(data_dir / "talk.politics.misc" / "178463").read())
+
+list_all_dir = [
+    'alt.atheism',
+    'comp.graphics',
+    'comp.sys.mac.hardware',
+    'comp.windows.x',
+    'misc.forsale',
+    'rec.autos',
+    'rec.sport.baseball',
+    'rec.sport.hockey',
+    'sci.crypt',
+    'sci.med',
+    'sci.space',
+    'soc.religion.christian',
+    'talk.politics.guns',
+    'talk.politics.misc',
+    'talk.religion.misc'
+]
+
+
+samples = []
+labels = []
+class_names = []
+class_index = 0
+for dirname in list_all_dir:
+    class_names.append(dirname)
+    dirpath = data_dir / dirname
+    fnames = os.listdir(dirpath)
+    print("Processing %s, %d files found" % (dirname, len(fnames)))
+    for fname in fnames:
+        fpath = dirpath / fname
+        f = open(fpath, encoding="latin-1")
+        content = f.read()
+        lines = content.split("\n")
+        lines = lines[10:]
+        content = "\n".join(lines)
+        samples.append(content)
+        labels.append(class_index)
+    class_index += 1
+
+print("Classes:", class_names)
+print("Number of samples:", len(samples))
+
+# Shuffle the data
+seed = 1337
+rng = np.random.RandomState(seed)
+rng.shuffle(samples)
+rng = np.random.RandomState(seed)
+rng.shuffle(labels)
+keras.utils.set_random_seed(seed)
+
+# Extract a training & validation split
+validation_split = 0.2
+num_validation_samples = int(validation_split * len(samples))
+train_samples = samples[:-num_validation_samples]
+val_samples = samples[-num_validation_samples:]
+train_labels = labels[:-num_validation_samples]
+val_labels = labels[-num_validation_samples:]
+
+from tensorflow.keras.layers import TextVectorization
+vectorizer = TextVectorization(max_tokens=20000, output_sequence_length=200)
+text_ds = tf.data.Dataset.from_tensor_slices(train_samples).batch(128)
+vectorizer.adapt(text_ds)
+
+vectorizer.get_vocabulary()[:5]
+
+len(vectorizer.get_vocabulary())
+
+output = vectorizer([["the cat sat on the mat"]])
+output.numpy()[0, :6]
+
+voc = vectorizer.get_vocabulary()
+word_index = dict(zip(voc, range(len(voc))))
+
+test = ["the", "cat", "sat", "on", "the", "mat"]
+[word_index[w] for w in test]
+
+x_train = vectorizer(np.array([[s] for s in train_samples])).numpy()
+x_val = vectorizer(np.array([[s] for s in val_samples])).numpy()
+
+y_train = np.array(train_labels)
+y_val = np.array(val_labels)
+
+
+modeloClasico = keras.models.Sequential()
+modeloClasico.add(keras.layers.Embedding(20000, 10))
+modeloClasico.add(keras.layers.Flatten())
+modeloClasico.add(keras.layers.Dense(512, activation='relu'))
+modeloClasico.add(keras.layers.Dropout(0.3))
+modeloClasico.add(keras.layers.Dense(20, activation='softmax'))
+modeloClasico.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+modeloClasico.compile(loss="sparse_categorical_crossentropy", optimizer="rmsprop", metrics=["acc"])
+modeloClasico.fit(x_train, y_train, batch_size=128, epochs=20, validation_data=(x_val, y_val))
+print(modeloClasico.summary())
+
+
+string_input = keras.Input(shape=(1,), dtype="string")
+x = vectorizer(string_input)
+preds = modeloClasico(x)
+end_to_end_model = keras.Model(string_input, preds)
+
+probabilities = end_to_end_model(
+    keras.ops.convert_to_tensor(
+        [["this message is about computer graphics and 3D modeling"]]
+    )
+)
+
+print(class_names[np.argmax(probabilities[0])])
+
+probabilities = end_to_end_model(
+    keras.ops.convert_to_tensor(
+        [["politics and federal courts law that people understand with politician and elects congressman"]]
+    )
+)
+
+print(class_names[np.argmax(probabilities[0])])
+
+probabilities = end_to_end_model(
+    keras.ops.convert_to_tensor(
+        [["we are talking about religion"]]
+    )
+)
+
+print(class_names[np.argmax(probabilities[0])])
