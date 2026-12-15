@@ -74,6 +74,7 @@ for dirname in list_all_dir:
         labels.append(class_index)
     class_index += 1
 
+
 print("Classes:", class_names)
 print("Number of samples:", len(samples))
 
@@ -156,5 +157,9 @@ probabilities = end_to_end_model(
         [["we are talking about religion"]]
     )
 )
-
+print("-------")
 print(class_names[np.argmax(probabilities[0])])
+print("train_samples[0]:\n", train_samples[0])
+print("train_labels[0]:", train_labels[0])
+print("\nval_samples[0]:\n", val_samples[0])
+print("val_labels[0]:", val_labels[0])

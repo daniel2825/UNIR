@@ -22,12 +22,12 @@ print("Directory names:", dirnames)
 print(data_dir)
 
 #Algunos archivos de la categoria "com.graphics"
-fnames = os.listdir(data_dir / "comp.graphics")
-print("Number of files in comp.graphics:", len(fnames))
+fnames = os.listdir(data_dir / "com.graphics")
+print("Number of files in com.graphics:", len(fnames))
 print("Some example filenames:", fnames[:5])
 
 #Ejemplo de un texto de la categoría "com.graphics"
-print(open(data_dir / "comp.graphics" / "37261").read())
+print(open(data_dir / "com.graphics" / "37261").read())
 
 #Algunos archivos de la categoria "talk.politics.misc"
 fnames = os.listdir(data_dir / "talk.politics.misc")
@@ -39,9 +39,9 @@ print(open(data_dir / "talk.politics.misc" / "178463").read())
 
 list_all_dir = [
     'alt.atheism',
-    'comp.graphics',
-    'comp.sys.mac.hardware',
-    'comp.windows.x',
+    'com.graphics',
+    'com.sys.mac.hardware',
+    'com.windows.x',
     'misc.forsale',
     'rec.autos',
     'rec.sport.baseball',
@@ -178,7 +178,7 @@ outputs = layers.Dense(len(class_names), activation="softmax")(x)
 
 modeloTransformers = keras.Model(inputs=inputs, outputs=outputs)
 
-modeloTransformers.compile(loss="sparse_categorical_crossentropy", optimizer="rmsprop", metrics=["acc"])
+modeloTransformers.comile(loss="sparse_categorical_crossentropy", optimizer="rmsprop", metrics=["acc"])
 modeloTransformers.fit(x_train, y_train, batch_size=128, epochs=20, validation_data=(x_val, y_val))
 print(modeloTransformers.summary())
 
@@ -189,7 +189,7 @@ end_to_end_model = keras.Model(string_input, preds)
 
 probabilities = end_to_end_model(
     keras.ops.convert_to_tensor(
-        [["this message is about computer graphics and 3D modeling"]]
+        [["this message is about comuter graphics and 3D modeling"]]
     )
 )
 
